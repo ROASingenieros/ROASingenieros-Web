@@ -1,0 +1,40 @@
+name: Backup Diario de Supabase
+
+on:
+  schedule:
+    # Se ejecuta todos los días a las 03:00 UTC (10:00 PM hora Perú)
+    - cron: '0 3 * * *'
+  workflow_dispatch:
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar código del repositorio
+        uses: actions/checkout@v4
+
+      - name: Instalar cliente de PostgreSQL (pg_dump)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+
+      - name: Ejecutar pg_dump y comprimir
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          mkdir -p backups
+          FECHA=$(date +%Y-%m-%d_%H-%M)
+          pg_dump "$DB_URL" --no-owner --no-privileges -F c -f "backups/backup_${FECHA}.dump"
+
+      - name: Limpiar backups antiguos (mantener últimos 14 días)
+        run: |
+          find backups/ -type f -name "*.dump" -mtime +14 -delete
+
+      - name: Subir backup al repositorio
+        run: |
+          git config --local user.email "dellingzelt@gmail.com"
+          git config --local user.name "grupo6"
+          git add backups/
+          git commit -m "Backup automático: $(date +%Y-%m-%d)" || exit 0
+          git push
