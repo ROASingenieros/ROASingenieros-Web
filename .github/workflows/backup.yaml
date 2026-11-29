@@ -14,18 +14,16 @@ jobs:
       - name: Descargar código del repositorio
         uses: actions/checkout@v4
 
-      - name: Instalar cliente de PostgreSQL (pg_dump)
+      - name: Instalar cliente de PostgreSQL 17 (pg_dump)
         run: |
-          sudo apt-get update
-          sudo apt-get install -y postgresql-client
-
-      - name: Ejecutar pg_dump y comprimir
-        env:
-          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
-        run: |
-          mkdir -p backups
-          FECHA=$(date +%Y-%m-%d_%H-%M)
-          pg_dump "$DB_URL" --no-owner --no-privileges -F c -f "backups/backup_${FECHA}.dump"
+      sudo apt-get update
+      sudo apt-get install -y curl ca-certificates
+      sudo install -d /usr/share/postgresql-common/pgdg
+      sudo curl -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc --fail https://www.postgresql.org/media/keys/ACCC4CF8.asc
+      . /etc/os-release
+      sudo sh -c "echo 'deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $VERSION_CODENAME-pgdg main' > /etc/apt/sources.list.d/pgdg.list"
+      sudo apt-get update
+      sudo apt-get install -y postgresql-client-17
 
       - name: Limpiar backups antiguos (mantener últimos 14 días)
         run: |
